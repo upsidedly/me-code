@@ -225,6 +225,7 @@ import {
   type SidebarSection,
   resolveSidebarRowThreadId,
   compareBotSidebarOrder,
+  canDetachThread,
 } from "./Sidebar.logic";
 import {
   createSidebarCollisionDetection,
@@ -2016,8 +2017,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     return (
       bot !== undefined &&
       bot.currentThreadId !== thread.id &&
-      thread.lineage.relationshipToParent !== "subagent" &&
-      !isThreadWorking(thread) &&
+      canDetachThread(thread) &&
       !!serverConfigs.get(thread.environmentId)?.scratchWorkspaceRoot &&
       readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope)
     );

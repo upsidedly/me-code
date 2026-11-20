@@ -1,6 +1,7 @@
 import { ThreadAutomationsPanel } from "./chat/ThreadAutomationsPanel";
 import { BotAvatar } from "./BotAvatar";
 import { PikminAvatar } from "./PikminAvatar";
+import { canDetachThread } from "./Sidebar.logic";
 import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
 import { openNewBotAgent } from "./NewBotAgentDialog";
 import { meCodeAgentCopy } from "@t3tools/contracts";
@@ -128,7 +129,7 @@ function BotManager({ request }: { request: Request }) {
     request.mode === "move" &&
     thread !== null &&
     !!serverConfig?.scratchWorkspaceRoot &&
-    thread.lineage.relationshipToParent !== "subagent" &&
+    canDetachThread(thread) &&
     projects.some((project) => project.id === thread.projectId) &&
     roster.data?.bots.some((bot) => bot.currentThreadId === thread.id) === false;
   const moveToNoProject = destination === "scratch" && canMoveToNoProject;

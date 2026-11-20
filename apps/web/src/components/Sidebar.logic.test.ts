@@ -13,6 +13,7 @@ import {
   hasUnseenCompletion,
   resolveSidebarRowThreadId,
   compareBotSidebarOrder,
+  canDetachThread,
   resolveSidebarTopStatus,
   orderItemsByPreferredIds,
   pinOrderKeyBetween,
@@ -63,6 +64,13 @@ import {
 } from "./sidebar/routeReveal";
 
 const localEnvironmentId = EnvironmentId.make("environment-local");
+
+it("offers No project only while a conversation is idle", () => {
+  const thread = makeThreadFixture();
+  expect(canDetachThread(thread)).toBe(true);
+  expect(canDetachThread({ ...thread, hasPendingUserInput: true })).toBe(false);
+  expect(canDetachThread({ ...thread, hasPendingApprovals: true })).toBe(false);
+});
 
 describe("deleteSelectedThreadEntries", () => {
   const entries = [{ threadKey: "one" }, { threadKey: "two" }, { threadKey: "three" }] as const;
