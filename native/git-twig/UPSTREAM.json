@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/leostera/git-twig",
+  "tag": "v0.3.0",
+  "commit": "112840639a5d80b05d1d5426723be49f2a16dd83",
+  "archiveSha256": "d4616126362c7ce90cb83a0783eb9c140b7c91af8da9744cd6fa2e9ae4771b17",
+  "license": "MIT",
+  "localChanges": [
+    "creation lock flags and existing-branch parsing for Me Code",
+    "workspace narrowed to runtime crate; package version marks local derivative",
+    "crate LICENSE link materialized from original root LICENSE"
+  ]
+}

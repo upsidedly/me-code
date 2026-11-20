@@ -1,0 +1,115 @@
+[data-avatar-shell] {
+  fill: hsl(var(--avatar-hue) 57% 61%);
+}
+
+[data-avatar-gaze] {
+  fill: hsl(var(--avatar-hue) 28% 13%);
+}
+
+[data-avatar-gaze],
+[data-avatar-wander] {
+  transform-box: view-box;
+}
+
+[data-me-code-bot-avatar] {
+  --avatar-rest-y: 0%;
+}
+
+[data-me-code-bot-avatar][data-thinking] {
+  --avatar-rest-y: -1.6%;
+}
+
+[data-avatar-gaze] {
+  translate: 0 var(--avatar-rest-y);
+}
+
+[data-avatar-eye],
+[data-avatar-blink] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+[data-me-code-bot-avatar][data-thinking] [data-avatar-eye] {
+  scale: 1 0.84;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-me-code-bot-avatar][data-moving] {
+    --avatar-aim-duration: 390ms;
+    --avatar-lean-duration: 430ms;
+    --avatar-aim-delay: 0ms;
+    --avatar-aim-ease: cubic-bezier(0.36, 0, 0.24, 1);
+  }
+
+  [data-me-code-bot-avatar][data-moving][data-following] {
+    --avatar-aim-duration: 170ms;
+    --avatar-lean-duration: 240ms;
+    --avatar-aim-ease: cubic-bezier(0.2, 0.58, 0.36, 1);
+  }
+
+  [data-me-code-bot-avatar][data-moving][data-settling] {
+    --avatar-aim-duration: 440ms;
+    --avatar-lean-duration: 500ms;
+    --avatar-aim-delay: 90ms;
+  }
+
+  [data-moving] [data-avatar-eye] {
+    transition: scale 320ms cubic-bezier(0.36, 0, 0.24, 1);
+  }
+
+  [data-moving] [data-avatar-gaze] {
+    translate: var(--avatar-target-x, 0%) calc(var(--avatar-target-y, 0%) + var(--avatar-rest-y));
+    transition: translate var(--avatar-aim-duration) var(--avatar-aim-ease) var(--avatar-aim-delay);
+  }
+
+  [data-moving] [data-avatar-face] {
+    rotate: var(--avatar-lean, 0deg);
+    transition: rotate var(--avatar-lean-duration) var(--avatar-aim-ease) var(--avatar-aim-delay);
+  }
+
+  [data-moving] [data-avatar-wander] {
+    animation: me-code-avatar-wander var(--avatar-gaze-period) ease-in-out var(--avatar-phase)
+      infinite;
+  }
+
+  [data-moving]:is([data-following], [data-settling]) [data-avatar-wander] {
+    animation-play-state: paused;
+  }
+
+  [data-moving] [data-avatar-blink] {
+    animation: me-code-avatar-blink var(--avatar-blink-period) ease-in-out var(--avatar-phase)
+      infinite;
+  }
+}
+
+@keyframes me-code-avatar-wander {
+  0%,
+  28%,
+  57%,
+  100% {
+    translate: 0 0;
+  }
+
+  33%,
+  48% {
+    translate: -1.7% -0.8%;
+  }
+
+  73%,
+  89% {
+    translate: 1.7% 0.8%;
+  }
+}
+
+@keyframes me-code-avatar-blink {
+  0%,
+  70%,
+  74%,
+  100% {
+    scale: 1;
+  }
+
+  71.7% {
+    scale: 1 0.32;
+  }
+}
