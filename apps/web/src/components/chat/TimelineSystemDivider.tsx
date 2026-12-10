@@ -1,8 +1,11 @@
+import { Tooltip } from "~/components/ui/tooltip";
+import { TooltipTrigger } from "~/components/ui/tooltip";
+import { TooltipPopup } from "~/components/ui/tooltip";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 
 export function TimelineSystemDivider(props: {
   readonly label: string;
@@ -12,6 +15,7 @@ export function TimelineSystemDivider(props: {
   readonly showDetailSeparator?: boolean;
   readonly wrapDetail?: boolean;
   readonly actionLabel?: string;
+  readonly actionExpanded?: boolean;
   readonly onAction?: () => void;
 }) {
   const Icon = props.icon;
@@ -57,6 +61,7 @@ export function TimelineSystemDivider(props: {
               <button
                 type="button"
                 aria-label={props.actionLabel}
+                aria-expanded={props.actionExpanded}
                 onClick={props.onAction}
                 className={cn(
                   "min-w-0 cursor-pointer rounded-full border border-border/70 bg-background px-2.5 py-1 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",

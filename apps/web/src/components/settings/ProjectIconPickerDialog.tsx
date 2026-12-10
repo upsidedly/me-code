@@ -1,4 +1,7 @@
-import * as Schema from "effect/Schema";
+import { useGT } from "gt-react";
+import { useMessages } from "gt-react";
+import { isValidProjectMonogram } from "../../projectIconOptions";
+import { T } from "gt-react";
 import { deriveProjectIdentity } from "../../projectIdentity";
 import { ProjectMonogram } from "../ProjectMonogram";
 import {
@@ -6,16 +9,10 @@ import {
   type ProjectIconColor,
   type ProjectIconOverride,
 } from "@t3tools/contracts";
-import { createElement, useState } from "react";
-import {
-  filterProjectIconNames,
-  firstEmoji,
-  PROJECT_EMOJIS,
-  PROJECT_ICON_COLORS,
-  projectIconColorClassName,
-} from "../../projectIconOptions";
+import { useState } from "react";
+import { firstEmoji, PROJECT_EMOJIS } from "../../projectIconOptions";
 import { cn } from "~/lib/utils";
-import { lucideIconByName } from "../../lib/lucideIconByName";
+import { IconColorSwatches, LucideIconChoices } from "../IconPickerFields";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -31,19 +28,6 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 
 const DEFAULT_ICON = "folder-code";
-const isMonogramText = Schema.is(ProjectMonogramText);
-
-function PickerIcon({ name }: { name: string }) {
-  const icon = lucideIconByName(name);
-  return icon ? createElement(icon, { className: "size-5" }) : null;
-}
-
-function iconLabel(name: string): string {
-  return name
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
 
 export function ProjectIconPickerDialog({
   current,
@@ -84,6 +68,8 @@ function ProjectIconPickerBody({
   readonly onClose: () => void;
   readonly onSelect: (icon: ProjectIconOverride) => void;
 }) {
+  const gt = useGT();
+  const m = useMessages();
   const automatic = deriveProjectIdentity(projectName);
   const [mode, setMode] = useState<ProjectIconOverride["kind"]>(current?.kind ?? "lucide");
   const [iconName, setIconName] = useState<string>(
@@ -99,10 +85,8 @@ function ProjectIconPickerBody({
   const [query, setQuery] = useState("");
   const [customEmoji, setCustomEmoji] = useState("");
 
-  const icons = filterProjectIconNames(query);
-  const selectedColorClassName = projectIconColorClassName(color);
   const monogram = letters.normalize("NFKC").trim().toUpperCase();
-  const validMonogram = isMonogramText(monogram);
+  const validMonogram = isValidProjectMonogram(monogram);
   const save = () => {
     if (mode === "monogram" && !validMonogram) return;
     onSelect(
@@ -118,12 +102,16 @@ function ProjectIconPickerBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Choose project icon</DialogTitle>
-        <DialogDescription>Choose an icon, emoji, or monogram.</DialogDescription>
+        <DialogTitle>
+          <T>Choose project icon</T>
+        </DialogTitle>
+        <DialogDescription>
+          <T>Choose an icon, emoji, or monogram.</T>
+        </DialogDescription>
       </DialogHeader>
       <DialogPanel className="flex min-h-0 flex-col">
         <ToggleGroup
-          aria-label="Icon type"
+          aria-label={gt`Icon type`}
           variant="segmented"
           value={[mode]}
           onValueChange={(next) => {
@@ -131,67 +119,27 @@ function ProjectIconPickerBody({
             if (value === "lucide" || value === "emoji" || value === "monogram") setMode(value);
           }}
         >
-          <Toggle value="lucide">Icons</Toggle>
-          <Toggle value="emoji">Emoji</Toggle>
-          <Toggle value="monogram">Monogram</Toggle>
+          <Toggle value="lucide">
+            <T>Icons</T>
+          </Toggle>
+          <Toggle value="emoji">
+            <T>Emoji</T>
+          </Toggle>
+          <Toggle value="monogram">
+            <T>Monogram</T>
+          </Toggle>
         </ToggleGroup>
 
-        {mode !== "emoji" ? (
-          <div>
-            <div className="mb-2 text-xs font-medium text-muted-foreground">Color</div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Icon color">
-              {PROJECT_ICON_COLORS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-label={option.label}
-                  aria-pressed={color === option.value}
-                  className={cn(
-                    "flex size-6 items-center justify-center rounded-full border border-transparent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                    color === option.value && "border-foreground/64",
-                  )}
-                  onClick={() => setColor(option.value)}
-                >
-                  <span className={cn("size-4 rounded-full", option.swatchClassName)} />
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
+        {mode !== "emoji" ? <IconColorSwatches color={color} onColorChange={setColor} /> : null}
 
         {mode === "lucide" ? (
-          <>
-            <Input
-              type="search"
-              value={query}
-              aria-label="Search Lucide icons"
-              placeholder="Search all Lucide icons"
-              onChange={(event) => setQuery(event.currentTarget.value)}
-            />
-            <ScrollArea scrollFade className="max-h-64">
-              <div className="grid grid-cols-8 gap-1 p-0.5 sm:grid-cols-10">
-                {icons.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    aria-label={iconLabel(name)}
-                    aria-pressed={iconName === name}
-                    className={cn(
-                      "flex aspect-square items-center justify-center rounded-md border border-transparent outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                      iconName === name && "border-border bg-accent",
-                      selectedColorClassName,
-                    )}
-                    onClick={() => setIconName(name)}
-                  >
-                    <PickerIcon name={name} />
-                  </button>
-                ))}
-              </div>
-            </ScrollArea>
-            {icons.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">No icons found.</p>
-            ) : null}
-          </>
+          <LucideIconChoices
+            color={color}
+            name={iconName}
+            onNameChange={setIconName}
+            query={query}
+            onQueryChange={setQuery}
+          />
         ) : mode === "monogram" ? (
           <div className="flex items-center gap-4 py-2">
             <ProjectMonogram
@@ -201,7 +149,7 @@ function ProjectIconPickerBody({
             />
             <div className="flex-1 space-y-2">
               <label htmlFor="project-monogram" className="text-sm font-medium">
-                Letters
+                <T>Letters</T>
               </label>
               <Input
                 id="project-monogram"
@@ -212,7 +160,7 @@ function ProjectIconPickerBody({
                 autoComplete="off"
               />
               <p id="project-monogram-hint" className="text-xs text-muted-foreground">
-                One or two letters or numbers.
+                <T>One or two letters or numbers.</T>
               </p>
             </div>
           </div>
@@ -224,7 +172,7 @@ function ProjectIconPickerBody({
                   <button
                     key={option.emoji}
                     type="button"
-                    aria-label={option.label}
+                    aria-label={m(option.label)}
                     aria-pressed={emoji === option.emoji}
                     className={cn(
                       "flex aspect-square items-center justify-center rounded-md border border-transparent text-xl outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
@@ -239,12 +187,12 @@ function ProjectIconPickerBody({
             </ScrollArea>
             <div>
               <div className="mb-2 text-xs font-medium text-muted-foreground">
-                Or paste any emoji
+                <T>Or paste any emoji</T>
               </div>
               <Input
                 value={customEmoji}
-                aria-label="Custom emoji"
-                placeholder="Paste an emoji"
+                aria-label={gt`Custom emoji`}
+                placeholder={gt`Paste an emoji`}
                 onChange={(event) => {
                   const value = event.currentTarget.value;
                   setCustomEmoji(value);
@@ -258,10 +206,10 @@ function ProjectIconPickerBody({
       </DialogPanel>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
-          Cancel
+          <T>Cancel</T>
         </Button>
         <Button onClick={save} disabled={mode === "monogram" && !validMonogram}>
-          Save icon
+          <T>Save icon</T>
         </Button>
       </DialogFooter>
     </>

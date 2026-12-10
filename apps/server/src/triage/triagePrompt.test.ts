@@ -1,15 +1,13 @@
+import { buildTriageLaunchPrompt } from "./triagePrompt.ts";
+import { buildTriageContext } from "./triagePrompt.ts";
+import { type TriageContextInput } from "./triagePrompt.ts";
 // @effect-diagnostics nodeBuiltinImport:off
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { assert, it } from "@effect/vitest";
 
-import {
-  buildTriageContext,
-  buildTriageLaunchPrompt,
-  type TriageContextInput,
-  TRIAGE_PLAYBOOK,
-} from "./triagePrompt.ts";
+import { TRIAGE_PLAYBOOK } from "./triagePrompt.ts";
 
 it("stays byte-identical to .github/triage/PLAYBOOK.md", () => {
   // Older releases fetch the repository playbook.
@@ -73,7 +71,6 @@ const contextInput = {
     serviceLogPath: "/home/u/.t3/userdata/logs/boot-service.log",
     desktopBackendLogGlob: "/home/u/.t3/userdata/logs/server-child*.log*",
     relayClientLogPath: "/home/u/.t3/userdata/logs/relay-client.ndjson",
-    serverTracePath: "/home/u/.t3/userdata/logs/server.trace.ndjson",
     providerEventLogPath: "/home/u/.t3/userdata/logs/provider/events.log",
     terminalLogsDir: "/home/u/.t3/userdata/logs/terminals",
     providerStatusCacheDir: "/home/u/.t3/caches",

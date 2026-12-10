@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Copyright (c) 2026 Matthew Williams
+// Copyright (c) 2026 Upsidedly
 
 import type { PikminSpecies } from "@t3tools/contracts";
 

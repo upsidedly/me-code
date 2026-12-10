@@ -4,6 +4,7 @@ import type {
   RelayManagedEndpointOrigin,
   RelayManagedEndpointRuntimeConfig,
 } from "@t3tools/contracts/relay";
+
 import type { HttpServerRequest } from "effect/http";
 
 const CLOUD_PROOF_MAX_LIFETIME_SECONDS = 5 * 60;
@@ -48,6 +49,22 @@ export function hasForwardedAuthorityHeaders(
   );
 }
 
+/**
+ * Whether clients should offer to turn on T3 Connect over this session: only the desktop app's
+ * own bootstrap session, from any address (WSL answers on a distro IP), never through a proxy.
+ * A loopback address alone does not count, since SSH port forwards look like loopback too.
+ */
+export function canLinkHere(
+  request: HttpServerRequest.HttpServerRequest,
+  subject: string,
+): boolean {
+  return (
+    subject === "desktop-bootstrap" &&
+    requestAbsoluteUrl(request) !== null &&
+    !hasForwardedAuthorityHeaders(request)
+  );
+}
+
 function endpointRequestPort(url: URL): number {
   return Number(url.port || (url.protocol === "https:" ? 443 : 80));
 }
@@ -79,37 +96,8 @@ export function parseManagedEndpointLocalOrigin(localOrigin: string) {
   };
 }
 
-/**
- * Whether clients should offer to turn on T3 Connect over this session: only the desktop app's
- * own bootstrap session, from any address (WSL answers on a distro IP), never through a proxy.
- * A loopback address alone does not count, since SSH port forwards look like loopback too.
- */
-export function canLinkHere(
-  request: HttpServerRequest.HttpServerRequest,
-  subject: string,
-): boolean {
-  return (
-    subject === "desktop-bootstrap" &&
-    requestAbsoluteUrl(request) !== null &&
-    !hasForwardedAuthorityHeaders(request)
-  );
-}
-
-export function isAllowedEndpointOrigin(input: {
-  readonly origin: RelayManagedEndpointOrigin;
-  readonly requestUrl: string;
-  readonly allowNonLoopbackRequestHost?: boolean;
-}): boolean {
-  if (!isLoopbackHostname(input.origin.localHttpHost)) {
-    return false;
-  }
-
-  const url = new URL(input.requestUrl);
-  if (!input.allowNonLoopbackRequestHost && !isLoopbackHostname(url.hostname)) {
-    return false;
-  }
-
-  return input.origin.localHttpPort === endpointRequestPort(url);
+export function isLoopbackEndpointOrigin(origin: RelayManagedEndpointOrigin): boolean {
+  return isLoopbackHostname(origin.localHttpHost);
 }
 
 export function isSupportedLinkProviderKind(request: RelayLinkProofRequest): boolean {

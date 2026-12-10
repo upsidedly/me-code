@@ -1,9 +1,8 @@
-import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { act, render } from "../../test/render";
+import { act, render, stubGlobal } from "../../test/render";
 import { openCommandPalette } from "../commandPaletteBus";
 import { useCommandPaletteStore } from "../commandPaletteStore";
 import { LAST_USED_PROJECT_STORAGE_KEY } from "../hooks/useHandleNewThread";
@@ -17,13 +16,38 @@ import { CommandPalette } from "./CommandPalette";
 const entities = vi.hoisted(() => ({
   projects: [] as ReadonlyArray<Project>,
   threads: [] as ReadonlyArray<Thread>,
-  delegatedUnderParent: new Set<string>() as ReadonlySet<string>,
+  activeThread: undefined as Thread | undefined,
+  handleNewThread: vi.fn(async () => undefined),
 }));
+vi.mock("../state/server", async (original) => {
+  const actual = await original<typeof import("../state/server")>();
+  const { Atom } = await import("effect/reactivity");
+  const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
+  const { THREAD_JUMP_KEYBINDING_COMMANDS } = await import("@t3tools/contracts");
+  // The default jump bindings are desktop-only; these hold in the browser too.
+  const jumpBindings = compileResolvedKeybindingsConfig(
+    THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
+      key: `mod+${index + 1}`,
+      command,
+    })),
+  );
+  return { ...actual, primaryServerKeybindingsAtom: Atom.make(jumpBindings) };
+});
+vi.mock("../hooks/useHandleNewThread", async (original) => {
+  const actual = await original<typeof import("../hooks/useHandleNewThread")>();
+  return {
+    ...actual,
+    useHandleNewThread: () => ({
+      ...actual.useHandleNewThread(),
+      activeThread: entities.activeThread,
+      handleNewThread: entities.handleNewThread,
+    }),
+  };
+});
 vi.mock("../state/entities", async (original) => ({
   ...(await original<typeof import("../state/entities")>()),
   useProjects: () => entities.projects,
   useVisibleThreadShells: () => entities.threads,
-  useDelegatedUnderParent: () => entities.delegatedUnderParent,
 }));
 vi.mock("../state/bots", { spy: true });
 vi.mock("../state/environments", { spy: true });
@@ -35,10 +59,42 @@ function setup(state: Partial<typeof entities> = {}) {
   useCommandPaletteStore.setState(useCommandPaletteStore.getInitialState(), true);
   entities.projects = state.projects ?? [];
   entities.threads = state.threads ?? [];
-  entities.delegatedUnderParent = state.delegatedUnderParent ?? new Set();
+  entities.activeThread = state.activeThread;
+  entities.handleNewThread.mockClear();
+}
+
+function makeProject(title: string): Project {
+  return {
+    id: ProjectId.make(title),
+    environmentId: EnvironmentId.make("local"),
+    title,
+    workspaceRoot: `/work/${title}`,
+    repositoryIdentity: null,
+    defaultModelSelection: null,
+    createdAt: "2026-03-01T00:00:00.000Z",
+    updatedAt: "2026-03-01T00:00:00.000Z",
+    scripts: [],
+  };
 }
 
 describe("CommandPalette open intents", () => {
+  it("relaunches the desktop app from a palette search", async () => {
+    setup();
+    const relaunchApp = vi.fn(async () => {});
+    using _bridge = stubGlobal("desktopBridge", {
+      getLocalEnvironmentEnabled: () => false,
+      getLocalEnvironmentBootstraps: () => [],
+      relaunchApp,
+    });
+    await using screen = await render(<CommandPalette>{null}</CommandPalette>);
+
+    openCommandPalette({ query: "relaunch" });
+    await expect.element(page.getByRole("option", { name: /^Relaunch / })).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => relaunchApp.mock.calls.length).toBe(1);
+    await expect.element(screen.getByRole("combobox")).not.toBeInTheDocument();
+  });
+
   it("opens an inactive bot by its name or project without a loaded thread shell", async () => {
     setup();
     const environmentId = EnvironmentId.make("local");
@@ -199,7 +255,6 @@ describe("CommandPalette open intents", () => {
     const parentId = ThreadId.make("parent");
     const delegatedId = ThreadId.make("delegated");
     setup({
-      delegatedUnderParent: new Set([threadKey({ environmentId, threadId: delegatedId })]),
       projects: [
         {
           id: projectId,
@@ -236,6 +291,11 @@ describe("CommandPalette open intents", () => {
           environmentId,
           projectId,
           latestUserMessageAt: "2026-03-04T00:00:00.000Z",
+          delegatedFrom: {
+            environmentId,
+            threadId: parentId,
+            title: "Parent",
+          },
         }),
         makeThreadFixture({
           id: ThreadId.make("settled"),
@@ -259,5 +319,47 @@ describe("CommandPalette open intents", () => {
     await page.getByRole("option", { name: /Acme/ }).first().click();
 
     await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/local/parent"));
+  });
+
+  it("numbers filtered New thread in... rows from 1 and jumps to them", async () => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    setup({ projects: [makeProject("server"), makeProject("lima")] });
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+
+    openCommandPalette({ open: "new-thread-in" });
+    await userEvent.fill(page.getByPlaceholder("Search..."), "li");
+    await expect.element(page.getByRole("option", { name: /server/ })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("option", { name: /lima/ })).toMatchTextContent("Ctrl+1");
+    await userEvent.keyboard("{Control>}1{/Control}");
+
+    await vi.waitFor(() =>
+      expect(entities.handleNewThread).toHaveBeenCalledWith({
+        environmentId: EnvironmentId.make("local"),
+        projectId: ProjectId.make("lima"),
+      }),
+    );
+  });
+
+  it("shows the environment label on scratch threads without a project", async () => {
+    const environmentId = EnvironmentId.make("remote");
+    setup({
+      projects: [],
+      threads: [
+        makeThreadFixture({
+          id: ThreadId.make("scratch-thread"),
+          environmentId,
+          projectId: ProjectId.make("missing-scratch-project"),
+          title: "Scratchpad investigation",
+          branch: null,
+        }),
+      ],
+    });
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+
+    openCommandPalette({ query: "Scratchpad" });
+
+    const option = page.getByRole("option", { name: /Scratchpad investigation/ });
+    await expect.element(option).toBeVisible();
+    await expect.element(option.getByText("Remote")).toBeVisible();
   });
 });

@@ -2,8 +2,8 @@
 
 Me Code is a fork of T3 Code.
 
-- Base: nightly `v0.1.10-nightly.20261116.4761`
-- Commit: `6b7027b1f43eebc4c7edf5304236a0775b2d8928`
+- Base: T3 Code nightly source from December 6, 2026
+- Commit: `f418582c7f8`
 - The installed native T3 app has not been replaced.
 
 ## Run from source

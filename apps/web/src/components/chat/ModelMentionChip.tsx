@@ -1,3 +1,4 @@
+import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import * as Option from "effect/Option";
@@ -90,6 +91,7 @@ export function ModelMentionChip(props: {
   model: string;
   source: string;
 }) {
+  const gt = useGT();
   const presentation = useAtomValue(
     modelMentionPresentationAtom(
       `${props.environmentId ?? ""}\u0000${modelMentionKey(props.instanceId, props.model)}`,
@@ -105,6 +107,7 @@ export function ModelMentionChip(props: {
         <ProviderInstanceIcon
           driverKind={presentation.driverKind}
           displayName={presentation.providerDisplayName}
+          model={{ slug: props.model, name: presentation.label }}
           acpRegistryAgentId={presentation.acpRegistryAgentId}
           acpRegistryIconUrl={presentation.acpRegistryIconUrl}
           className="z-auto"
@@ -112,7 +115,7 @@ export function ModelMentionChip(props: {
         />
       }
       label={presentation.label}
-      accessibleLabel={`Model ${presentation.label}`}
+      accessibleLabel={gt`Model ${{ label: presentation.label }}`}
       copyMarkdown={props.source}
     >
       <div className="space-y-1 p-2 text-sm">

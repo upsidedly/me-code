@@ -7,12 +7,30 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from nightly_update import backup_database, git, install, merge_source, read_release, version_key
+from nightly_update import (
+    CONNECT_PUBLIC_BUILD_KEYS, backup_database, connect_build_environment, git, install,
+    merge_source, read_release, version_key,
+)
 
 VERSION = "0.1.11-nightly.20261117.4851"
 
 
 class NightlyUpdateTest(unittest.TestCase):
+    def test_connect_build_environment_reads_only_the_public_build_keys(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            source = Path(scratch)
+            example = source / ".env.example"
+            example.write_text("T3CODE_RELAY_URL=https://relay.example.test\n")
+            with self.assertRaisesRegex(RuntimeError, "T3CODE_CLERK_PUBLISHABLE_KEY"):
+                connect_build_environment(source)
+
+            expected = {key: f"public-{index}" for index, key in enumerate(CONNECT_PUBLIC_BUILD_KEYS)}
+            example.write_text(
+                "".join(f"{key}={value}\n" for key, value in expected.items())
+                + "CLERK_SECRET_KEY=fixture\n",
+            )
+            self.assertEqual(connect_build_environment(source), expected)
+
     def test_read_release(self):
         release = {
             "tag_name": f"v{VERSION}",

@@ -32,6 +32,12 @@ OID = re.compile(r"[0-9a-f]{40}")
 BUNDLE_ID = "dev.upsided.me-code"
 BUNDLE = Path("/Applications/Me Code.app")
 GIB = 1024**3
+CONNECT_PUBLIC_BUILD_KEYS = (
+    "T3CODE_RELAY_URL",
+    "T3CODE_CLERK_PUBLISHABLE_KEY",
+    "T3CODE_CLERK_JWT_TEMPLATE",
+    "T3CODE_CLERK_CLI_OAUTH_CLIENT_ID",
+)
 
 
 def version_key(version):
@@ -149,6 +155,18 @@ def build_environment(config):
     }
 
 
+def connect_build_environment(source):
+    values = {}
+    for line in (source / ".env.example").read_text(encoding="utf-8").splitlines():
+        key, separator, value = line.strip().partition("=")
+        if separator and key in CONNECT_PUBLIC_BUILD_KEYS:
+            values[key] = value.strip().strip("\"'")
+    missing = [key for key in CONNECT_PUBLIC_BUILD_KEYS if not values.get(key)]
+    if missing:
+        raise RuntimeError("Missing public T3 Connect build configuration: " + ", ".join(missing))
+    return values
+
+
 def bundle_info(bundle):
     info = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
     if info["CFBundleIdentifier"] != BUNDLE_ID or info["CFBundleExecutable"] != "Me Code":
@@ -191,6 +209,14 @@ def stage_candidate(candidate, installed, config, version, source, log, env):
     )
     if output != f"t3 v{version}":
         raise RuntimeError("The packaged server reported an unexpected version.")
+    with tempfile.TemporaryDirectory(prefix="me-code-connect-check-") as base:
+        status = run(
+            [str(candidate / "Contents/MacOS/Me Code"), str(cli),
+             "status", "--json", "--base-dir", base],
+            env={**env, "ELECTRON_RUN_AS_NODE": "1"}, timeout=30,
+        )
+    if json.loads(status).get("connect") is None:
+        raise RuntimeError("The packaged server is missing T3 Connect configuration.")
 
 
 def build(config, runtime, installed, version, sha):
@@ -237,7 +263,11 @@ def build(config, runtime, installed, version, sha):
                      "--arch", {"arm64": "arm64", "x86_64": "x64"}[platform.machine()],
                      "--target", "dir", "--build-version", version, "--output-dir", str(artifact),
                      "--verbose"],
-                    cwd=source, env={**env, "PATH": f"{source}/node_modules/.bin:{env['PATH']}"},
+                    cwd=source, env={
+                        **env,
+                        **connect_build_environment(source),
+                        "PATH": f"{source}/node_modules/.bin:{env['PATH']}",
+                    },
                     stdout=log, timeout=1800, disk_paths=disk_paths,
                 )
                 candidates = list(artifact.glob("mac*/Me Code.app"))

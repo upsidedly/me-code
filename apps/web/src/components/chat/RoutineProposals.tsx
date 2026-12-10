@@ -61,7 +61,7 @@ function RoutineProposal({
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-sm font-medium">{task.title}</h3>
           <p className="text-xs text-muted-foreground">
-            {scheduleLabel(task.schedule, timeZone, next)}
+            {scheduleLabel(task.schedule, "locale", timeZone, next)}
             {next ? (
               <>
                 {" "}

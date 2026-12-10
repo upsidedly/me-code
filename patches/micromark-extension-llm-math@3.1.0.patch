@@ -320,12 +320,14 @@ diff --git a/dev/lib/math-text.js b/dev/lib/math-text.js
 @@ -10 +10 @@
 -import {markdownLineEnding} from 'micromark-util-character'
 +import {markdownLineEnding, markdownLineEndingOrSpace} from 'micromark-util-character'
-@@ -42,6 +42,13 @@
+@@ -42,6 +42,15 @@
      let size
      /** @type {Token} */
      let token
 +    /** @type {boolean} */
 +    let openWhitespace
++    /** @type {ReturnType<TokenizeContext['now']> | undefined} */
++    let priceStart
 +    /** @type {number | undefined} */
 +    let charBeforeClose
 +    let slashes = 0
@@ -334,7 +336,7 @@ diff --git a/dev/lib/math-text.js b/dev/lib/math-text.js
  
      return start
  
-@@ -89,6 +96,16 @@
+@@ -89,6 +98,19 @@
        }
  
        effects.exit('mathTextSequence')
@@ -348,10 +350,13 @@ diff --git a/dev/lib/math-text.js b/dev/lib/math-text.js
 +        code === codes.horizontalTab ||
 +        code === codes.comma
 +      if (sizeOpen === 1 && openWhitespace) return nok(code)
++      if (sizeOpen === 1 && code !== codes.eof && code >= codes.digit0 && code <= codes.digit9) {
++        priceStart = self.now()
++      }
        return between(code)
      }
  
-@@ -103,13 +120,14 @@
+@@ -103,13 +125,14 @@
       * @type {State}
       */
      function between(code) {
@@ -367,7 +372,7 @@ diff --git a/dev/lib/math-text.js b/dev/lib/math-text.js
          return sequenceClose(code)
        }
  
-@@ -144,6 +162,16 @@
+@@ -144,6 +167,16 @@
       * @type {State}
       */
      function data(code) {
@@ -384,7 +389,7 @@ diff --git a/dev/lib/math-text.js b/dev/lib/math-text.js
        if (
          code === codes.eof ||
          code === codes.space ||
-@@ -179,9 +207,29 @@
+@@ -179,9 +212,36 @@
  
        // Done!
        if (size === sizeOpen) {
@@ -397,6 +402,13 @@ diff --git a/dev/lib/math-text.js b/dev/lib/math-text.js
 +        }
 +        // Reject if closing is followed by a digit
 +        if (code !== null && code >= codes.digit0 && code <= codes.digit9) {
++          return nok(code)
++        }
++        // A price must not close on the dollar that introduces a skill or variable.
++        if (priceStart && code !== codes.eof && /[a-zA-Z_]/.test(String.fromCharCode(code)) &&
++          /^\d[\d.,]*(?:[kKmMbBtT])?(?:$|[\s(/:])/.test(
++            self.sliceSerialize({start: priceStart, end: token.start})
++          )) {
 +          return nok(code)
 +        }
 +        if (charBeforeClose === codes.comma && !openWhitespace && code !== codes.eof && !markdownLineEndingOrSpace(code) && !/[.,;:)\]}]/.test(String.fromCharCode(code))) {

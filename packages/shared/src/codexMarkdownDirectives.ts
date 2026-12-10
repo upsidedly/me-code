@@ -22,15 +22,7 @@ const UNDERSCORE = 95;
 const CODEX_FILE_CITATION_NAME = "codex-file-citation";
 const CODEX_FOLLOW_UP_NAME = "codex-followup";
 const CODEX_ARTIFACT_TEMPLATE_NAME = "artifact-template";
-
-export const CODEX_ARTIFACT_TEMPLATE_HAST_PROPERTIES = [
-  "dataCodexArtifactTemplate",
-  "dataArtifactKind",
-  "dataDisplayName",
-  "dataGalleryKind",
-  "dataSkillDirectory",
-  "dataSkillName",
-] as const;
+const BROWSER_COMPLETE_NAME = "browser-complete";
 
 interface MarkdownPosition {
   readonly start: { readonly offset?: number };
@@ -48,6 +40,7 @@ interface MarkdownAstNode {
     codexArtifactTemplate?: CodexArtifactTemplate;
     codexFileCitationMarkdown?: string;
     codexFollowUp?: true;
+    browserCompletionTitle?: string;
     hName?: string;
     hProperties?: Record<string, unknown>;
   };
@@ -140,7 +133,10 @@ function codexDirectiveSyntax(): Extension {
       ],
     },
     flow: {
-      [COLON]: restrictedDirective(leafDirective, 2, CODEX_ARTIFACT_TEMPLATE_NAME),
+      [COLON]: [
+        restrictedDirective(leafDirective, 2, CODEX_ARTIFACT_TEMPLATE_NAME),
+        restrictedDirective(leafDirective, 2, BROWSER_COMPLETE_NAME),
+      ],
     },
   };
 }
@@ -259,12 +255,25 @@ function transformCodexDirectives(node: MarkdownAstNode, source: string, insideL
     renderArtifactTemplate(node, source);
     return;
   }
+  if (node.type === "leafDirective" && node.name === BROWSER_COMPLETE_NAME) {
+    const title = node.attributes?.title?.trim();
+    restoreLeafDirective(node, source);
+    if (title) {
+      node.children = [{ type: "text", value: title }];
+      node.data = { browserCompletionTitle: title };
+    }
+    return;
+  }
 
   const childrenInsideLink = insideLink || node.type === "link" || node.type === "linkReference";
   for (const child of node.children ?? []) {
     transformCodexDirectives(child, source, childrenInsideLink);
   }
 }
+
+// Remark consumes one leading BOM and excludes it from AST offsets, so the
+// transform slices a once-stripped source and matches shift back past the BOM.
+const bomLength = (markdown: string) => (markdown.startsWith("\uFEFF") ? 1 : 0);
 
 function attachCodexDirectives(this: Processor) {
   const data = this.data();
@@ -274,7 +283,8 @@ function attachCodexDirectives(this: Processor) {
   fromMarkdownExtensions.push(CODEX_DIRECTIVE_FROM_MARKDOWN);
 
   return (tree: unknown, file: MarkdownFile) => {
-    transformCodexDirectives(tree as MarkdownAstNode, String(file.value));
+    const source = String(file.value);
+    transformCodexDirectives(tree as MarkdownAstNode, source.slice(bomLength(source)));
   };
 }
 
@@ -293,12 +303,14 @@ interface DirectiveMatch {
   readonly end: number;
   readonly markdown?: string;
   readonly template?: CodexArtifactTemplate;
+  readonly browserCompletionTitle?: string;
   readonly labelRange?: readonly [start: number, end: number];
 }
 
-function collectDirectiveMatches(node: MarkdownAstNode, matches: DirectiveMatch[]): void {
-  const start = node.position?.start.offset;
-  const end = node.position?.end.offset;
+function collectDirectiveMatches(node: MarkdownAstNode, matches: DirectiveMatch[], shift: number) {
+  const at = (offset?: number) => (offset === undefined ? undefined : offset + shift);
+  const start = at(node.position?.start.offset);
+  const end = at(node.position?.end.offset);
   if (start !== undefined && end !== undefined) {
     if (node.data?.codexFileCitationMarkdown !== undefined) {
       matches.push({ start, end, markdown: node.data.codexFileCitationMarkdown });
@@ -308,26 +320,31 @@ function collectDirectiveMatches(node: MarkdownAstNode, matches: DirectiveMatch[
       matches.push({ start, end, template: node.data.codexArtifactTemplate });
       return;
     }
-    const labelStart = node.children?.[0]?.position?.start.offset;
-    const labelEnd = node.children?.at(-1)?.position?.end.offset;
+    if (node.data?.browserCompletionTitle !== undefined) {
+      matches.push({ start, end, browserCompletionTitle: node.data.browserCompletionTitle });
+      return;
+    }
+    const labelStart = at(node.children?.[0]?.position?.start.offset);
+    const labelEnd = at(node.children?.at(-1)?.position?.end.offset);
     if (node.data?.codexFollowUp && labelStart !== undefined && labelEnd !== undefined) {
       matches.push({ start, end, labelRange: [labelStart, labelEnd] });
       return;
     }
   }
-  for (const child of node.children ?? []) collectDirectiveMatches(child, matches);
+  for (const child of node.children ?? []) collectDirectiveMatches(child, matches, shift);
 }
 
 function renderDirectiveMatches(
   markdown: string,
   replacementFor: (match: DirectiveMatch) => string | undefined,
+  renderLabel = (label: string) => label,
 ): string {
   const matches: DirectiveMatch[] = [];
-  collectDirectiveMatches(parseCodexMarkdown(markdown), matches);
+  collectDirectiveMatches(parseCodexMarkdown(markdown), matches, bomLength(markdown));
   let rendered = markdown;
   for (const match of matches.sort((left, right) => right.start - left.start)) {
     const replacement = match.labelRange
-      ? markdown.slice(...match.labelRange)
+      ? renderLabel(markdown.slice(...match.labelRange))
       : replacementFor(match);
     if (replacement !== undefined) {
       rendered = rendered.slice(0, match.start) + replacement + rendered.slice(match.end);
@@ -339,24 +356,34 @@ function renderDirectiveMatches(
 export function renderCodexInlineDirectivesAsMarkdown(markdown: string): string {
   if (
     !markdown.includes(`:${CODEX_FILE_CITATION_NAME}`) &&
-    !markdown.includes(`:${CODEX_FOLLOW_UP_NAME}`)
+    !markdown.includes(`:${CODEX_FOLLOW_UP_NAME}`) &&
+    !markdown.includes(`::${BROWSER_COMPLETE_NAME}`)
   ) {
     return markdown;
   }
 
-  return renderDirectiveMatches(markdown, (match) => match.markdown);
+  return renderDirectiveMatches(
+    markdown,
+    (match) => match.browserCompletionTitle?.replace(/[!-/:-@[-`{-~]/g, "\\$&") ?? match.markdown,
+    (label) =>
+      label
+        .replace(/^( {0,3})#(?=#{0,5}(?:[ \t\r\n]|$))/, "$1\\#")
+        .replace(/^( {0,3})([-*_])(?=(?:[ \t]*\2){2,}[ \t]*$)/, "$1\\$2"),
+  );
 }
 
 export function renderCodexDirectivesForCopy(markdown: string): string {
   if (
     !markdown.includes(`:${CODEX_FILE_CITATION_NAME}`) &&
     !markdown.includes(`:${CODEX_FOLLOW_UP_NAME}`) &&
-    !markdown.includes(`::${CODEX_ARTIFACT_TEMPLATE_NAME}`)
+    !markdown.includes(`::${CODEX_ARTIFACT_TEMPLATE_NAME}`) &&
+    !markdown.includes(`::${BROWSER_COMPLETE_NAME}`)
   ) {
     return markdown;
   }
 
   return renderDirectiveMatches(markdown, (match) => {
+    if (match.browserCompletionTitle !== undefined) return match.browserCompletionTitle;
     if (match.markdown !== undefined) return match.markdown;
     if (match.template === undefined) return undefined;
     return `${match.template.displayName} (${codexArtifactTemplatePresentationLabel(match.template.artifactKind)})`;
@@ -371,7 +398,7 @@ export function splitCodexArtifactTemplateMarkdown(
   }
 
   const matches: DirectiveMatch[] = [];
-  collectDirectiveMatches(parseCodexMarkdown(markdown), matches);
+  collectDirectiveMatches(parseCodexMarkdown(markdown), matches, bomLength(markdown));
   const templates = matches
     .filter(
       (match): match is DirectiveMatch & { readonly template: CodexArtifactTemplate } =>
@@ -403,21 +430,4 @@ export function splitCodexArtifactTemplateMarkdown(
     segments.push({ kind: "markdown", markdown: markdown.slice(cursor), sourceOffset: cursor });
   }
   return segments;
-}
-
-export function artifactTemplateFromHastProperties(
-  properties: Readonly<Record<string, unknown>> | null | undefined,
-): CodexArtifactTemplate | null {
-  if (properties?.dataCodexArtifactTemplate !== "true") return null;
-  const stringProperty = (name: string) => {
-    const value = properties[name];
-    return typeof value === "string" ? value : undefined;
-  };
-  return resolveCodexArtifactTemplate({
-    artifact_kind: stringProperty("dataArtifactKind"),
-    display_name: stringProperty("dataDisplayName"),
-    gallery_kind: stringProperty("dataGalleryKind"),
-    skill_directory: stringProperty("dataSkillDirectory"),
-    skill_name: stringProperty("dataSkillName"),
-  });
 }

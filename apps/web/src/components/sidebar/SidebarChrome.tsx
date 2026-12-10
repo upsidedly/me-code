@@ -1,3 +1,7 @@
+import { useIssuesSupported } from "../../state/environments";
+import { Tooltip } from "../ui/tooltip";
+import { TooltipTrigger } from "../ui/tooltip";
+import { TooltipPopup } from "../ui/tooltip";
 import { attentionOpenAtom, attentionRequestsAtom } from "../../state/attention";
 import { NEEDS_YOU_LABEL } from "../NeedsYou";
 import { openProjectBots } from "../ProjectBotsDialog";
@@ -13,11 +17,13 @@ import {
   SettingsIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { T, useGT } from "gt-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
+import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
   navigateHistory,
@@ -25,6 +31,7 @@ import {
   type HistoryDirection,
 } from "../../navigationHistory";
 import { primaryServerKeybindingsAtom } from "../../state/server";
+import { runningAgentsAtom } from "../../state/runningAgents";
 import { cn } from "../../lib/utils";
 import { usePullRequestsSupported } from "../../state/environments";
 import {
@@ -41,16 +48,19 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarTrigger,
-  useSidebar,
+  useSidebarMobile,
 } from "../ui/sidebar";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
+import { readIssueListPreferences } from "../issue/issueListPreferences";
+import { IssueGlyph } from "../issue/issuePresentation";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
+import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -59,6 +69,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
 }) {
   const stageLabel = useEnvironmentStageLabel();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
+  const gt = useGT();
   const backdropVariant = resolveSidebarStageBackdropVariant(
     stageLabel,
     environmentIdentificationMode,
@@ -80,7 +91,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         <SidebarTrigger
           variant={backdropVariant ? "media-navigation" : "ghost"}
           className="relative top-auto translate-y-0"
-          aria-label="Toggle main sidebar"
+          aria-label={gt`Toggle main sidebar`}
         />
       </div>
       <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
@@ -141,40 +152,43 @@ function HistoryNavigationButton({
 }) {
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const enabled = useCanNavigateHistory(direction);
-  const label = direction === "back" ? "Go back" : "Go forward";
+  const gt = useGT();
+  const label = direction === "back" ? gt`Go back` : gt`Go forward`;
   const shortcutLabel = shortcutLabelForCommand(
     keybindings,
     direction === "back" ? "navigation.back" : "navigation.forward",
   );
   const Icon = direction === "back" ? ArrowLeftIcon : ArrowRightIcon;
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            aria-label={label}
-            className={cn(
-              "[-webkit-app-region:no-drag]",
-              onBackdrop && "relative top-auto translate-y-0",
-            )}
-            disabled={!enabled}
-            onClick={() => navigateHistory(direction)}
-            size="icon-sm"
-            variant={onBackdrop ? "media-navigation" : "ghost"}
-          />
-        }
-      >
-        <Icon className="size-3.5" />
-      </TooltipTrigger>
-      <TooltipPopup side="bottom">
-        {label}
-        {shortcutLabel ? ` (${shortcutLabel})` : ""}
-      </TooltipPopup>
-    </Tooltip>
+    <SharedTooltipTrigger
+      render={
+        <Button
+          aria-label={label}
+          className={cn(
+            "[-webkit-app-region:no-drag]",
+            onBackdrop && "relative top-auto translate-y-0",
+          )}
+          disabled={!enabled}
+          onClick={() => navigateHistory(direction)}
+          size="icon-sm"
+          variant={onBackdrop ? "media-navigation" : "ghost"}
+        />
+      }
+      label={
+        <>
+          {label}
+          {shortcutLabel ? ` (${shortcutLabel})` : ""}
+        </>
+      }
+      side="bottom"
+    >
+      <Icon className="size-3.5" />
+    </SharedTooltipTrigger>
   );
 }
 
 function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+  const gt = useGT();
   return (
     <Link
       aria-label="Me Code home"
@@ -191,9 +205,13 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium tracking-tight">
-      <img src="/favicon-32x32.png" alt="" className="size-5 shrink-0" draggable={false} />
-      <span className={cn("truncate", onBackdrop ? "text-white" : "text-foreground")}>Me Code</span>
+    <span
+      className={cn(
+        "min-w-0 truncate text-sm font-medium tracking-tight",
+        onBackdrop ? "text-white" : "text-foreground",
+      )}
+    >
+      Me Code
     </span>
   );
 }
@@ -201,10 +219,12 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
 function SidebarUtilityItem({
   icon,
   label,
+  tooltip = label,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  tooltip?: string;
   onClick: () => void;
 }) {
   return (
@@ -217,7 +237,7 @@ function SidebarUtilityItem({
             </SidebarMenuButton>
           }
         />
-        <TooltipPopup side="top">{label}</TooltipPopup>
+        <TooltipPopup side="top">{tooltip}</TooltipPopup>
       </Tooltip>
     </SidebarMenuItem>
   );
@@ -247,16 +267,62 @@ function NeedsYouShortcut({ onOpen }: { onOpen: () => void }) {
   );
 }
 
+function BotsShortcut({ onOpen }: { onOpen?: (() => void) | undefined }) {
+  const counts = useAtomValue(runningAgentsAtom);
+  const agents = counts?.agents ?? 0;
+  const subagents = counts?.subagents ?? 0;
+  const total = agents + subagents;
+  const summary = `${total} ${counts?.partial ? "reported running" : "running"}`;
+  const breakdown = `${agents} ${agents === 1 ? "agent" : "agents"} · ${subagents} ${subagents === 1 ? "subagent" : "subagents"}`;
+  const activity = `${summary} (${breakdown})`;
+
+  if (onOpen === undefined) {
+    return total > 0 ? (
+      <SidebarMenuItem className="shrink-0" title={activity}>
+        <span aria-hidden className="ps-1 text-xs text-sidebar-muted-foreground tabular-nums">
+          {summary}
+        </span>
+        <span className="sr-only">{activity}</span>
+      </SidebarMenuItem>
+    ) : null;
+  }
+
+  const label = meCodeCopy.bots.rosterHeading;
+  return (
+    <SidebarUtilityItem
+      icon={
+        <>
+          <BotIcon />
+          {total > 0 ? (
+            <span
+              aria-hidden
+              className="absolute -end-1 -top-1 rounded-full bg-sidebar px-0.5 text-3xs text-sidebar-muted-foreground leading-none tabular-nums"
+            >
+              {total > 99 ? "99+" : total}
+            </span>
+          ) : null}
+        </>
+      }
+      label={label}
+      tooltip={counts === null ? label : `${label} · ${activity}`}
+      onClick={onOpen}
+    />
+  );
+}
+
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const botEnvironmentId = usePrimaryEnvironmentId();
   const supportsBots = useProjectBotsSupported(botEnvironmentId);
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const gt = useGT();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   const isOnUtilityPage = useLocation({
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
   const pullRequestsSupported = usePullRequestsSupported();
+  const issuesSupported = useIssuesSupported();
+  const [hiddenEntries] = useHiddenNavigationEntries();
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -268,6 +334,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       to: "/pull-requests",
       search: readPullRequestListPreferences(),
     });
+  };
+  const handleIssuesClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/issues", search: readIssueListPreferences() });
   };
   const handleSettingsClick = () => {
     closeMobileSidebar();
@@ -289,42 +359,54 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   return (
     <SidebarMenu className="flex-row items-center">
       {isOnUtilityPage ? (
-        <SidebarMenuItem className="min-w-0 flex-1">
-          <SidebarMenuButton onClick={handleBackClick}>
-            <ArrowLeftIcon />
-            <span>Back</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+        <>
+          <SidebarMenuItem className="min-w-0 flex-1">
+            <SidebarMenuButton onClick={handleBackClick}>
+              <ArrowLeftIcon />
+              <span>Back</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <BotsShortcut />
+        </>
       ) : (
         <>
           <NeedsYouShortcut onOpen={closeMobileSidebar} />
-          {supportsBots && botEnvironmentId !== null && (
-            <SidebarUtilityItem
-              icon={<BotIcon />}
-              label={meCodeCopy.bots.rosterHeading}
-              onClick={() => {
-                closeMobileSidebar();
-                openProjectBots({ environmentId: botEnvironmentId });
-              }}
-            />
-          )}
+          <BotsShortcut
+            onOpen={
+              supportsBots && botEnvironmentId !== null
+                ? () => {
+                    closeMobileSidebar();
+                    openProjectBots({ environmentId: botEnvironmentId });
+                  }
+                : undefined
+            }
+          />
           <SidebarUtilityItem
             icon={<SettingsIcon />}
-            label="Settings"
+            label={gt`Settings`}
             onClick={handleSettingsClick}
           />
-          {pullRequestsSupported ? (
+          {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}
-              label="Pull requests"
+              label={gt`Pull requests`}
               onClick={handlePullRequestsClick}
             />
           ) : null}
-          <SidebarUtilityItem
-            icon={<ChartNoAxesColumnIcon />}
-            label="Usage"
-            onClick={handleUsageClick}
-          />
+          {issuesSupported && !hiddenEntries.includes("issues") ? (
+            <SidebarUtilityItem
+              icon={<IssueGlyph.issue />}
+              label={gt({ context: "sidebar link to the list of issues" })`Issues`}
+              onClick={handleIssuesClick}
+            />
+          ) : null}
+          {!hiddenEntries.includes("usage") ? (
+            <SidebarUtilityItem
+              icon={<ChartNoAxesColumnIcon />}
+              label={gt`Usage`}
+              onClick={handleUsageClick}
+            />
+          ) : null}
         </>
       )}
       <SidebarThreadUndoNotice />
@@ -336,8 +418,12 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
   return (
     <SidebarFooter>
-      <SidebarProviderUpdatePill />
-      <SidebarUpdateArchitectureWarning />
+      {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
+      <div className="-mb-1 flex flex-col gap-2 empty:hidden">
+        <SidebarHostPressureWarning />
+        <SidebarProviderUpdatePill />
+        <SidebarUpdateArchitectureWarning />
+      </div>
       <SidebarUtilityMenu />
     </SidebarFooter>
   );

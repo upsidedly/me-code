@@ -20,6 +20,9 @@ import {
 import { cn } from "~/lib/utils";
 import { providerClients } from "../settings/providerDriverMeta";
 import { ProviderPackageIcon } from "./ProviderPackageIcon";
+import { OpenCodeModelIcon } from "./OpenCodeModelIcon";
+import { resolveOpenCodeModelBrand } from "./openCodeModelBrand";
+import type { ModelEsque } from "./providerIconUtils";
 import {
   AcpRegistryAgentIcon,
   officialAcpRegistryIconUrlForAgentId,
@@ -74,7 +77,7 @@ export function providerTextColor(driverKind: ProviderDriverKind): {
   return className ? { className } : {};
 }
 
-export function resolveProviderInstanceAcpRegistryIconUrl(input: {
+function resolveProviderInstanceAcpRegistryIconUrl(input: {
   readonly driverKind: ProviderDriverKind;
   readonly agentId?: string | undefined;
   readonly iconUrl?: string | undefined;
@@ -89,6 +92,7 @@ export function resolveProviderInstanceAcpRegistryIconUrl(input: {
 export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   driverKind: ProviderDriverKind;
   displayName: string;
+  model?: Pick<ModelEsque, "slug" | "name" | "subProvider"> | undefined;
   accentColor?: string | undefined;
   acpRegistryAgentId?: string | undefined;
   acpRegistryIconUrl?: string | undefined;
@@ -102,6 +106,10 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
 }) {
   const Icon = PROVIDER_ICON_BY_PROVIDER[props.driverKind] ?? null;
   const packageIcon = providerClients.get(props.driverKind)?.icon;
+  const openCodeBrand =
+    props.driverKind === "opencode" && props.model
+      ? resolveOpenCodeModelBrand(props.model)
+      : undefined;
   const indicatorBackground = props.indicatorBackground ?? "var(--card)";
   const accentColor = normalizeProviderAccentColor(props.accentColor);
   const accentStyle = accentColor
@@ -130,7 +138,14 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
       style={accentStyle}
       data-provider-accent-color={accentColor}
     >
-      {isAcpRegistry ? (
+      {openCodeBrand && packageIcon ? (
+        <OpenCodeModelIcon
+          brand={openCodeBrand}
+          openCodeIcon={packageIcon}
+          className={iconClassName}
+          indicatorBackground={indicatorBackground}
+        />
+      ) : isAcpRegistry ? (
         <AcpRegistryAgentIcon
           className={cn("size-5 rounded-none bg-transparent", iconClassName)}
           fallbackClassName="size-full"
@@ -168,7 +183,12 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
       ) : Icon ? (
         <Icon className={cn("size-5 shrink-0", iconClassName)} aria-hidden />
       ) : (
-        <span className={cn("text-3xs font-semibold leading-none", iconClassName)}>
+        <span
+          className={cn(
+            "inline-flex items-center justify-center text-3xs font-semibold leading-none",
+            iconClassName,
+          )}
+        >
           {providerInstanceInitials(props.displayName)}
         </span>
       )}
@@ -182,6 +202,7 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
             props.size === "compact" &&
               "right-[-0.1875rem] bottom-[-0.1875rem] h-3 min-w-3 px-0.5 text-5xs",
             props.badgeClassName,
+            openCodeBrand && "top-[-0.1875rem] bottom-auto",
           )}
           style={{ borderColor: indicatorBackground }}
           aria-hidden

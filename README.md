@@ -19,7 +19,7 @@ Bots have little animated robot avatars, because I like them.
 
 ## Changes from stock T3 Code
 
-Based on T3 Code nightly `v0.1.10-nightly.20261116.4761` (commit `6b7027b1f43e`).
+Based on T3 Code's nightly source from December 6, 2026 (commit `f418582c7f8`), released locally as `0.1.15-nightly.20261206.5812`.
 
 ### Bots
 
@@ -29,8 +29,9 @@ Based on T3 Code nightly `v0.1.10-nightly.20261116.4761` (commit `6b7027b1f43e`)
 - **New session** starts a fresh conversation for the bot. It keeps the bot's ID, memory, model, mode and worktree. It works only while the current session is idle.
 - Workers: subagents a bot delegates count as its workers. Forks and sibling conversations stay independent.
 - MCP tools for agents: `bot_list`, `bot_read`, `bot_send` (including `handoff: true` for queued cross-project tasks), `bot_memory` and `bot_promote`.
-- A **Handoffs** section in the sending chat shows the assigned bot, the task, links, and the result once it completes.
+- A **Handoffs** divider in the sending chat, styled like the model-switch divider, shows the assigned bot, the task, links, and the result once it completes. Completed handoffs can be dismissed.
 - Bots appear in the command palette, @-mentions and thread context chips, with generated animated robot avatars.
+- The Bots button in the sidebar footer shows how many agents are running. Its tooltip splits the count into agents and subagents.
 - Bot data lives in separate `me_code_*` SQLite tables. Upstream's migration numbering is untouched.
 
 ### Chats and sidebar
@@ -43,6 +44,10 @@ Based on T3 Code nightly `v0.1.10-nightly.20261116.4761` (commit `6b7027b1f43e`)
 - Bot sidebar headers and status icons for working, waiting and failed bots.
 - Fenced `verification` blocks in agent replies render as collapsible run-evidence cards labeled Dev, Installed, Preview or Production.
 - Thread links in Markdown recognize both Me Code and T3 link formats.
+- Conversations can have a custom icon and a P1–P4 priority label in the sidebar.
+- The OpenCode model picker shows each model's brand logo, with the OpenCode icon for unrecognized models.
+- A price next to a skill mention, like `$2 ($review)`, no longer renders as math.
+- Browser-completion markers show as their title instead of leaking raw directive text into the transcript.
 
 ### Routines
 
@@ -61,6 +66,16 @@ Based on T3 Code nightly `v0.1.10-nightly.20261116.4761` (commit `6b7027b1f43e`)
 - Doesn't register the `t3code://` URL scheme, so it doesn't take over T3 Code's links.
 - Telemetry is off. T3's auto-updater is replaced by a local nightly builder. **Build Update** rebuilds the fork from T3's nightly source on your Mac, then **Restart** swaps the bundle. The previous app and a database backup are kept for rollback.
 - Scripts in `scripts/me-code/` cover nightly configuration and updates, local code signing with the installed app's identity, building Twig, and exporting the icon.
+
+### Privacy and telemetry
+
+- Product analytics, OpenTelemetry tracing and metrics, defect reports, relay request tracing, mobile crash reporting, and the task-cache savings telemetry are removed. So are the Telemetry export settings and the telemetry docs. The privacy policy page drops the sections about that data.
+- The server still sends the tracing flags that stock T3 mobile clients expect, all set to off, so the iPhone app can connect.
+
+### Remote access
+
+- **Settings → Sharing & access → Repair tunnel** (host only) reprovisions a saved T3 Connect link when the tunnel goes offline. The toast tells you if it came back.
+- The local nightly builder passes T3 Connect's public production configuration, so a saved managed link reprovisions on launch.
 
 ### Smaller changes
 

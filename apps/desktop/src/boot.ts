@@ -7,7 +7,6 @@ if (process.resourcesPath && !process.env.ME_CODE_TWIG_EXECUTABLE) {
 process.env.T3CODE_HOME =
   process.env.ME_CODE_HOME?.trim() || meCodePath.join(meCodeOS.homedir(), ".me-code");
 process.env.T3CODE_DISABLE_AUTO_UPDATE = "true";
-process.env.T3CODE_TELEMETRY_ENABLED = "false";
 delete process.env.T3CODE_PORT;
 delete process.env.VITE_DEV_SERVER_URL;
 require("./compileCache.cjs");

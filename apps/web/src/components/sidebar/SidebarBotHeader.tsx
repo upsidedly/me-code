@@ -22,6 +22,11 @@ import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { SidebarDraftIndicator } from "./SidebarThreadRow";
+import {
+  SidebarPriorityBadge,
+  sidebarPriorityLabel,
+  type SidebarPriority,
+} from "./SidebarPriority";
 
 export function SidebarBotHeader({
   group,
@@ -30,6 +35,7 @@ export function SidebarBotHeader({
   navigationParent,
   collapsed,
   active,
+  priority,
   onOpen,
   onToggle,
   onNewAgent,
@@ -41,6 +47,7 @@ export function SidebarBotHeader({
   navigationParent?: string | undefined;
   collapsed: boolean;
   active: boolean;
+  priority?: SidebarPriority | undefined;
   onOpen: () => void;
   onToggle: () => void;
   onNewAgent: () => void;
@@ -90,7 +97,14 @@ export function SidebarBotHeader({
         type="button"
         data-sidebar-row={rowId}
         data-sidebar-parent={navigationParent}
-        aria-label={`${bot.name}, ${topStatus?.label ?? status}${hasUnsentDraft ? ", Unsent draft" : ""}`}
+        aria-label={[
+          bot.name,
+          topStatus?.label ?? status,
+          priority && sidebarPriorityLabel(priority),
+          hasUnsentDraft && "Unsent draft",
+        ]
+          .filter(Boolean)
+          .join(", ")}
         aria-current={active ? "page" : undefined}
         aria-expanded={!collapsed}
         onClick={onOpen}
@@ -116,6 +130,7 @@ export function SidebarBotHeader({
         </span>
         <span className="flex min-w-0 flex-1 flex-col justify-center">
           <span className="flex min-w-0 items-center gap-1.5">
+            {priority && <SidebarPriorityBadge priority={priority} />}
             <span
               className={cn(
                 "min-w-0 truncate text-sm font-medium",
