@@ -15,6 +15,57 @@ Me Code is my personal fork of [T3 Code](https://github.com/pingdotgg/t3code). I
 - **Drafts and sidebar.** Save unsent chats for later. Move idle conversations between projects, or drag one to **No project** to take it out of a bot’s sidebar group while keeping its working folder.
 - **Local nightly builds.** The macOS updater pulls T3’s nightly source and rebuilds the fork locally. It keeps the previous app and a database backup for rollback.
 
-Bots can also have little animated robot or Pikminions-style avatars, because I like them.
+Bots have little animated robot avatars, because I like them.
+
+## Changes from stock T3 Code
+
+Based on T3 Code nightly `v0.1.10-nightly.20261116.4761` (commit `6b7027b1f43e`).
+
+### Bots
+
+- One bot per project. In a conversation's context menu, **Make project bot** makes it the project's bot. If the conversation has no project yet, a project is created for it.
+- A Bots roster in the sidebar footer, plus a bot panel with **Memory**, **Sessions**, **Workers**, **Routines** and **Appearance** tabs. You can rename, retire and reactivate bots.
+- Editable bot memory: up to 64 entries of 6,000 characters each. Relevant entries, the bot's identity and a roster of other bots are added to each ordinary turn. Slash and native commands are passed through unchanged.
+- **New session** starts a fresh conversation for the bot. It keeps the bot's ID, memory, model, mode and worktree. It works only while the current session is idle.
+- Workers: subagents a bot delegates count as its workers. Forks and sibling conversations stay independent.
+- MCP tools for agents: `bot_list`, `bot_read`, `bot_send` (including `handoff: true` for queued cross-project tasks), `bot_memory` and `bot_promote`.
+- A **Handoffs** section in the sending chat shows the assigned bot, the task, links, and the result once it completes.
+- Bots appear in the command palette, @-mentions and thread context chips, with generated animated robot avatars.
+- Bot data lives in separate `me_code_*` SQLite tables. Upstream's migration numbering is untouched.
+
+### Chats and sidebar
+
+- **Needs you:** a sidebar view of everything waiting on you across chats.
+- **Browser takeover:** agents can hand a server-managed browser tab to you with the new `preview_handoff` tool. Choose **Take control**, finish the step, then **Return to agent**. The agent continues in the same tab, or **Cancel request** declines.
+- **Move to project:** move an idle conversation to another project, or drag it to **No project** to keep its working folder outside any bot group. History and bound schedules move with it.
+- Picking an existing subfolder in the folder picker registers it as a project. No files are moved.
+- Unsent drafts: leaving a chat with unsent text asks **Save as Draft?**, and saved drafts can be picked up later.
+- Bot sidebar headers and status icons for working, waiting and failed bots.
+- Fenced `verification` blocks in agent replies render as collapsible run-evidence cards labeled Dev, Installed, Preview or Production.
+- Thread links in Markdown recognize both Me Code and T3 link formats.
+
+### Routines
+
+- Agents can propose scheduled tasks. A proposal stays **Awaiting confirmation** until you choose **Confirm routine** in the chat.
+- Scheduled tasks keep a short history of recent runs, shown in the bot's **Routines** tab.
+
+### Worktrees
+
+- A bundled [git-twig](https://github.com/leostera/git-twig) helper (v0.3.0, MIT, with a small creation-lock patch) creates worktrees that share file data on APFS and Linux reflink filesystems instead of copying it.
+- **Settings → Worktrees → Worktree backend** chooses Automatic (Twig when available, falling back to Git) or Git only.
+
+### Desktop app
+
+- Named **Me Code**, with bundle ID `dev.upsided.me-code` and a monochrome T3 icon. It installs alongside T3 Code without sharing its data.
+- Stores data in `~/.me-code` (override with `ME_CODE_HOME`) and its own Electron user-data folder.
+- Doesn't register the `t3code://` URL scheme, so it doesn't take over T3 Code's links.
+- Telemetry is off. T3's auto-updater is replaced by a local nightly builder. **Build Update** rebuilds the fork from T3's nightly source on your Mac, then **Restart** swaps the bundle. The previous app and a database backup are kept for rollback.
+- Scripts in `scripts/me-code/` cover nightly configuration and updates, local code signing with the installed app's identity, building Twig, and exporting the icon.
+
+### Smaller changes
+
+- A fade-only motion option for dialogs.
+- User docs cover bot routines and math rendering.
+- An MCP eval case for the bot tools.
 
 [ME-CODE.md](ME-CODE.md) covers running from source, bot tools, the worktree backend, and macOS signing. Most of the app is the work of Theo, Julius, and the [T3 Code contributors](https://github.com/pingdotgg/t3code/graphs/contributors).

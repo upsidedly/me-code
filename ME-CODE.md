@@ -1,6 +1,6 @@
 # Me Code
 
-Me Code is a private fork of T3 Code.
+Me Code is a fork of T3 Code.
 
 - Base: nightly `v0.1.10-nightly.20261116.4761`
 - Commit: `6b7027b1f43eebc4c7edf5304236a0775b2d8928`
@@ -18,7 +18,7 @@ This sandbox keeps its data in `./.t3`, apart from the installed T3 app's data. 
 
 - **Make project bot:** in a conversation's context menu, this makes the conversation the current project's bot. Each project has one bot. An existing project bot can't be replaced.
 - **Roster:** the Bots footer opens the roster.
-- **Manage:** rename, retire, reactivate, and choose species and growth.
+- **Manage:** rename, retire, and reactivate.
 - **Sessions:** session history and **New session** keep the bot's stable ID and memory. New session resets working context only. Reactivating continues the current session. It does not start a new one.
 - **Workers:** target-specific fixes use the existing `delegate_task` workers and their completion behavior. There is no new execution runtime.
 
@@ -58,9 +58,8 @@ take control, **Cancel request** returns a cancellation to the agent.
 
 Picking an existing subfolder registers it as a project, named after the folder. No folders or source files are moved.
 
-## Pikminions appearance
+## Bot appearance
 
-- First-class bridge to the Pikminions source. The static SVG choices are exported from the original vector source, with provenance, MPL and Nintendo notices, in `apps/web/public/me-code/pikminions`.
 - Bots have native stable identity and appearance, and the server pushes a compact roster.
 - Ordinary threads and older servers fall back to the shell.
 

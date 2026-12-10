@@ -1,6 +1,4 @@
 import type { ProjectBotSummary } from "@t3tools/contracts";
-import { useClientSettings } from "../hooks/useSettings";
-import { PikminAvatar } from "./PikminAvatar";
 import { RobotAvatar, robotShapes } from "./RobotAvatar";
 
 function projectAvatarSeed(projectId: string) {
@@ -17,35 +15,23 @@ export function BotAvatar({
   animated = true,
   portrait = false,
 }: {
-  bot: Pick<ProjectBotSummary, "projectId" | "species" | "growth"> &
-    Partial<Pick<ProjectBotSummary, "phase">>;
+  bot: Pick<ProjectBotSummary, "projectId"> & Partial<Pick<ProjectBotSummary, "phase">>;
   className?: string;
   animated?: boolean;
   portrait?: boolean;
 }) {
-  const style = useClientSettings((settings) => settings.botAvatarStyle);
   const imageClassName = `${className} shrink-0 object-contain`;
-  if (style === "bot") {
-    const seed = projectAvatarSeed(bot.projectId);
-    const shape = robotShapes[seed % robotShapes.length] ?? robotShapes[0];
-    const hue = (seed >>> 12) % 360;
-    return (
-      <RobotAvatar
-        shape={shape}
-        seed={seed}
-        hue={hue}
-        animated={animated}
-        portrait={portrait}
-        thinking={bot.phase === "working"}
-        className={imageClassName}
-      />
-    );
-  }
+  const seed = projectAvatarSeed(bot.projectId);
+  const shape = robotShapes[seed % robotShapes.length] ?? robotShapes[0];
+  const hue = (seed >>> 12) % 360;
   return (
-    <PikminAvatar
-      species={bot.species}
-      growth={bot.growth}
+    <RobotAvatar
+      shape={shape}
+      seed={seed}
+      hue={hue}
       animated={animated}
+      portrait={portrait}
+      thinking={bot.phase === "working"}
       className={imageClassName}
     />
   );

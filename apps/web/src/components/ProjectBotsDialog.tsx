@@ -1,12 +1,10 @@
 import { ThreadAutomationsPanel } from "./chat/ThreadAutomationsPanel";
 import { BotAvatar } from "./BotAvatar";
-import { PikminAvatar } from "./PikminAvatar";
 import { canDetachThread } from "./Sidebar.logic";
 import { ArrowLeftIcon, ChevronRightIcon } from "lucide-react";
 import { openNewBotAgent } from "./NewBotAgentDialog";
 import { meCodeAgentCopy } from "@t3tools/contracts";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { useClientSettings } from "../hooks/useSettings";
 import { randomUUID, newProjectId } from "../lib/utils";
 import { requestConfirmDialog } from "../confirmDialog";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
@@ -15,7 +13,7 @@ import { resolveProjectDefaultProviderModelSelection } from "../providerInstance
 import { useEnvironment, useEnvironmentProviders } from "../state/environments";
 import { useState } from "react";
 import { create } from "zustand";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
@@ -32,7 +30,6 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { pikminSpecies } from "@t3tools/shared/pikminions";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { botEnvironment, useProjectBots } from "../state/bots";
 import { useEnvironmentQuery } from "../state/query";
@@ -563,7 +560,6 @@ function BotDetail({
   rename: boolean;
 }) {
   const { bot } = detail;
-  const avatarStyle = useClientSettings((settings) => settings.botAvatarStyle);
   const [section, setSection] = useState<
     "memory" | "sessions" | "appearance" | "workers" | "routines"
   >(rename ? "appearance" : "memory");
@@ -736,74 +732,9 @@ function BotDetail({
         </>
       )}
       {section === "appearance" && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium">{copy.bots.avatars}</p>
-              <p className="text-xs text-muted-foreground">
-                {avatarStyle === "pikmin" ? copy.bots.pikmins : "Open Bot Avatar"}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              render={<Link to="/settings/appearance" onClick={close} />}
-            >
-              Settings
-            </Button>
-          </div>
-          {avatarStyle === "pikmin" && (
-            <>
-              <div aria-label={copy.bots.pikmins} className="grid grid-cols-3 gap-1 sm:grid-cols-5">
-                {pikminSpecies.map((species) => (
-                  <button
-                    key={species}
-                    type="button"
-                    aria-pressed={bot.species === species}
-                    disabled={!canOperate || busy}
-                    onClick={() =>
-                      void run({
-                        type: "update",
-                        commandId: commandId(),
-                        botId: bot.id,
-                        expectedRevision: bot.revision,
-                        species,
-                      })
-                    }
-                    className={`flex flex-col items-center gap-1 rounded-(--control-radius) border p-2 text-xs outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50 ${bot.species === species ? "border-ring bg-muted" : "border-transparent hover:bg-muted"}`}
-                  >
-                    <PikminAvatar species={species} growth={bot.growth} className="size-7" />
-                    {extra.species[species]}
-                  </button>
-                ))}
-              </div>
-              <fieldset>
-                <legend className="mb-2 text-sm text-muted-foreground">{extra.growth}</legend>
-                <div className="flex flex-wrap gap-1">
-                  {(["reference", "leaf", "bud", "flower"] as const).map((growth) => (
-                    <Button
-                      key={growth}
-                      size="sm"
-                      aria-pressed={growth === bot.growth}
-                      variant={growth === bot.growth ? "secondary" : "ghost"}
-                      disabled={!canOperate || busy}
-                      onClick={() =>
-                        void run({
-                          type: "update",
-                          commandId: commandId(),
-                          botId: bot.id,
-                          expectedRevision: bot.revision,
-                          growth,
-                        })
-                      }
-                    >
-                      {extra[growth]}
-                    </Button>
-                  ))}
-                </div>
-              </fieldset>
-            </>
-          )}
+        <div className="flex items-center gap-3">
+          <BotAvatar bot={bot} />
+          <p className="text-sm font-medium">{copy.bots.avatars}</p>
         </div>
       )}
       {canOperate && (

@@ -317,13 +317,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     targetId: "appearance",
   },
   {
-    id: "bot-avatars",
-    title: "Bot avatars",
-    to: "/settings/appearance",
-    searchTerms: ["pikmins pikmin robots animated bots"],
-    targetId: "appearance-interface",
-  },
-  {
     id: "theme",
     title: "Themes",
     to: "/settings/appearance",

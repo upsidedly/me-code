@@ -1,5 +1,4 @@
 import { BotAvatar } from "../BotAvatar";
-import { assignedPikminSpecies } from "@t3tools/shared/pikminions";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
@@ -80,14 +79,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
       >
         {props.pendingBot ? (
           <span className="relative grid size-7 shrink-0 place-items-center">
-            <BotAvatar
-              bot={{
-                projectId: group.id,
-                species: assignedPikminSpecies(`bot:project:${group.id}`),
-                growth: "reference",
-              }}
-              className="size-7 object-contain"
-            />
+            <BotAvatar bot={{ projectId: group.id }} className="size-7 object-contain" />
             <span className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-sm bg-sidebar ring-2 ring-sidebar">
               <ProjectFavicon project={group} className="size-3" />
             </span>

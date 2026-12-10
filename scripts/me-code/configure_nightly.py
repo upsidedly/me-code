@@ -20,7 +20,6 @@ FORK_PATHS = (
     "apps/web/src/components/AvatarImage.tsx",
     "apps/web/src/components/BotAvatar.tsx",
     "apps/web/src/components/NewBotAgentDialog.tsx",
-    "apps/web/src/components/PikminAvatar.tsx",
     "apps/web/src/components/ProjectBotsDialog.tsx",
     "apps/web/src/components/RobotAvatar.css",
     "apps/web/src/components/RobotAvatar.tsx",

@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { meCodeCopy } from "@t3tools/contracts";
 import { useState } from "react";
 import {
   DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE,
@@ -164,32 +163,6 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection id="appearance-interface" title="Interface">
-        <SettingsRow
-          {...searchableSetting("bot-avatars")}
-          control={
-            <div className="w-full sm:w-52">
-              <Select
-                value={settings.botAvatarStyle}
-                onValueChange={(value) => {
-                  if (value === "bot" || value === "pikmin")
-                    updateSettings({ botAvatarStyle: value });
-                }}
-              >
-                <SelectTrigger size="sm" aria-label={meCodeCopy.bots.avatars}>
-                  <SelectValue>
-                    {settings.botAvatarStyle === "bot"
-                      ? meCodeCopy.bots.avatars
-                      : meCodeCopy.bots.pikmins}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="bot">{meCodeCopy.bots.avatars}</SelectItem>
-                  <SelectItem value="pikmin">{meCodeCopy.bots.pikmins}</SelectItem>
-                </SelectPopup>
-              </Select>
-            </div>
-          }
-        />
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
           description="Adjust the contrast of colors and borders across the interface."
